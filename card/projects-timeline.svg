@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490"><title>Project launch sequence</title><style>
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes flow{to{stroke-dashoffset:-104}}
+@keyframes twinkle{50%{fill-opacity:.35}}
+@keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes draw{0%{stroke-dashoffset:1}35%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+@keyframes pulse{50%{fill-opacity:.32;stroke-opacity:.5}}
+@keyframes pulser{50%{r:14;fill-opacity:.5}}
+@keyframes beam{to{stroke-dashoffset:-900}}
+.orbit{animation:orbit 18s linear infinite}.flow{animation:flow 5s linear infinite}
+.twinkle{animation:twinkle 4s ease-in-out infinite}.reveal{animation:reveal .8s ease-out backwards}
+.draw{stroke-dasharray:1;animation:draw 7s ease-in-out infinite}
+.pulse{animation:pulse 6s ease-in-out infinite}.pulser{animation:pulser 3.5s ease-in-out infinite}
+.beam{animation:beam 12s linear infinite}
+@media(prefers-reduced-motion:reduce){.pulse,.pulser,.beam,.orbit,.flow,.twinkle,.reveal,.draw{animation:none}.draw{stroke-dasharray:none}}
+</style><rect width="1000" height="490" rx="24" fill="#080c18"/><rect x="1" y="1" width="998" height="488" rx="23" fill="none" stroke="#779dff" stroke-opacity=".3"/><g font-family="monospace"><text x="40" y="43" fill="#93a6c4" font-size="11" letter-spacing="3">PROJECT LAUNCH SEQUENCE</text><text x="40" y="83" fill="#edf4ff" font-size="26">Where the work went next</text><path d="M70 265H930" stroke="#93a6c4" stroke-opacity=".18" stroke-width="1"/><g class="reveal" style="animation-delay:0.0s"><circle class="orbit" style="transform-origin:120px 265px" cx="120" cy="265" r="30" fill="#4F5D95" fill-opacity=".18" stroke="#4F5D95" stroke-width="2" stroke-dasharray="18 9"/><circle class="pulser" cx="120" cy="265" r="8" fill="#4F5D95"/><rect x="108" y="253" width="24" height="24" rx="6" fill="#4F5D95" fill-opacity=".16" stroke="#4F5D95" stroke-opacity=".58"/><text x="120.0" y="268.84" text-anchor="middle" fill="#4F5D95" font-family="monospace" font-weight="900" font-size="11.04">PH</text><text x="120" y="167" text-anchor="middle" fill="#93a6c4" font-size="10">01  /  Dec 2024</text><text x="120" y="194" text-anchor="middle" fill="#edf4ff" font-size="17">ANIMAL-SHELTER-MANAGEM</text><text x="120" y="216" text-anchor="middle" fill="#93a6c4" font-size="11">Database project</text><text x="120" y="236" text-anchor="middle" fill="#4F5D95" font-size="10">PHP  ·  2 stars</text></g><path d="M40 420H960" stroke="#779dff" stroke-opacity=".25" stroke-dasharray="2 14"/><text x="40" y="450" text-anchor="start" fill="#93a6c4" font-size="12">1 featured repositories · follow the line from first signal to latest motion</text><path class="flow" d="M40 112H960" stroke="#779dff" stroke-opacity=".3" stroke-dasharray="8 18" fill="none"/><text x="960" y="472" text-anchor="end" fill="#93a6c4" font-size="9">@YahyaSami1147 · updated 2026-12-03</text></g></svg>

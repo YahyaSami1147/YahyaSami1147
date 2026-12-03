@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490"><title>Build the next chapter</title><style>
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes flow{to{stroke-dashoffset:-104}}
+@keyframes twinkle{50%{fill-opacity:.35}}
+@keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes draw{0%{stroke-dashoffset:1}35%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+@keyframes pulse{50%{fill-opacity:.32;stroke-opacity:.5}}
+@keyframes pulser{50%{r:14;fill-opacity:.5}}
+@keyframes beam{to{stroke-dashoffset:-900}}
+.orbit{animation:orbit 18s linear infinite}.flow{animation:flow 5s linear infinite}
+.twinkle{animation:twinkle 4s ease-in-out infinite}.reveal{animation:reveal .8s ease-out backwards}
+.draw{stroke-dasharray:1;animation:draw 7s ease-in-out infinite}
+.pulse{animation:pulse 6s ease-in-out infinite}.pulser{animation:pulser 3.5s ease-in-out infinite}
+.beam{animation:beam 12s linear infinite}
+@media(prefers-reduced-motion:reduce){.pulse,.pulser,.beam,.orbit,.flow,.twinkle,.reveal,.draw{animation:none}.draw{stroke-dasharray:none}}
+</style><rect width="1000" height="490" rx="24" fill="#080c18"/><rect x="1" y="1" width="998" height="488" rx="23" fill="none" stroke="#779dff" stroke-opacity=".3"/><g font-family="monospace"><text x="40" y="43" fill="#93a6c4" font-size="11" letter-spacing="3">OPEN CHANNEL</text><text x="40" y="83" fill="#edf4ff" font-size="26">Build the next chapter</text><circle class="pulse" cx="835" cy="230" r="84" fill="#779dff" fill-opacity=".08" stroke="#779dff"/><circle class="orbit" style="transform-origin:835px 230px" stroke-dasharray="45 18" cx="835" cy="230" r="64" fill="none" stroke="#779dff" stroke-opacity=".3"/><g class="reveal" style="animation-delay:0.00s"><rect x="48" y="139" width="24" height="24" rx="6" fill="#779dff" fill-opacity=".16" stroke="#779dff" stroke-opacity=".58"/><text x="60" y="155" text-anchor="middle" fill="#779dff" font-weight="900" font-size="11">@GITHUB</text><text x="94" y="157" fill="#93a6c4" font-size="10">GITHUB</text><text x="230" y="157" fill="#edf4ff" font-size="14">@YahyaSami1147</text></g><g class="reveal" style="animation-delay:0.15s"><rect x="48" y="188" width="24" height="24" rx="6" fill="#779dff" fill-opacity=".16" stroke="#779dff" stroke-opacity=".58"/><text x="60" y="204" text-anchor="middle" fill="#779dff" font-weight="900" font-size="11">@X</text><text x="94" y="206" fill="#93a6c4" font-size="10">X</text><text x="230" y="206" fill="#edf4ff" font-size="14">@YahyaSami119</text></g><path class="flow" d="M40 112H960" stroke="#779dff" stroke-opacity=".3" stroke-dasharray="8 18" fill="none"/><text x="960" y="472" text-anchor="end" fill="#93a6c4" font-size="9">@YahyaSami1147 · updated 2026-12-03</text></g></svg>
