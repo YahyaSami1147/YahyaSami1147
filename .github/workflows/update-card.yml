@@ -21,6 +21,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - run: npm install simple-icons --no-save
       - run: python scripts/build.py
         env:
           GH_USER: ${{ github.repository_owner }}
