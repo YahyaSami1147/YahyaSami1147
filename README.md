@@ -46,7 +46,9 @@
 ## Featured work
 
 <a id="featured-work"></a>
+<!-- AUTO_FEATURED_WORK:START -->
 <img src="./card/projects.svg" alt="Featured public repositories" width="100%" />
+<!-- AUTO_FEATURED_WORK:END -->
 
 ## Connect
 
@@ -54,5 +56,5 @@
 <img src="./card/social.svg" alt="Social profiles and ways to connect" width="100%" />
 
 <div align="center">
-  <sub>Profile cards refresh automatically. Built with care and a little motion.</sub>
+  <sub>Stats and featured projects refresh from GitHub every six hours. Built with care and a little motion.</sub>
 </div>

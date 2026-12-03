@@ -1,7 +1,6 @@
-"""Build the full animated GitHub profile set from live GitHub data.
+"""Build animated GitHub cards and refresh featured projects from live data.
 
-Writes to card/: hero, stats, stack, heatmap, highlights, projects,
-projects-timeline, social (.svg)
+Writes SVG cards to card/ and updates the marked featured-work section in README.md.
 
 Env:
   GH_USER        GitHub username (default: yahyasami1147)
@@ -21,6 +20,7 @@ import sys
 import zlib
 from datetime import datetime, timezone
 from html import escape
+from urllib.parse import quote
 
 import requests
 from PIL import Image, ImageFilter, ImageOps
@@ -29,6 +29,8 @@ USER = os.environ.get("GH_USER", "yahyasami1147")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 OUT = os.environ.get("OUT_DIR", "card")
 HERE = os.path.dirname(os.path.abspath(__file__))
+FEATURED_START = "<!-- AUTO_FEATURED_WORK:START -->"
+FEATURED_END = "<!-- AUTO_FEATURED_WORK:END -->"
 # Brand glyphs come from the simple-icons npm package (installed by the workflow).
 # Anything without a glyph falls back to a 2-letter badge.
 SI_DIR = os.path.join(HERE, "..", "node_modules", "simple-icons", "icons")
@@ -63,7 +65,7 @@ query($login:String!, $after:String){
     followers{totalCount}
     following{totalCount}
     pinnedItems(first:6, types:REPOSITORY){nodes{... on Repository{
-      name description stargazerCount createdAt isPrivate isFork
+      name description stargazerCount createdAt pushedAt isPrivate isFork
       primaryLanguage{name color}}}}
     pubRepos: repositories(ownerAffiliations:OWNER, privacy:PUBLIC){totalCount}
     privRepos: repositories(ownerAffiliations:OWNER, privacy:PRIVATE){totalCount}
@@ -76,13 +78,30 @@ query($login:String!, $after:String){
     repositories(ownerAffiliations:OWNER, first:50, after:$after,
                  orderBy:{field:PUSHED_AT, direction:DESC}){
       pageInfo{hasNextPage endCursor}
-      nodes{name description stargazerCount forkCount createdAt isPrivate isFork
+      nodes{name description stargazerCount forkCount createdAt pushedAt isPrivate isFork
         primaryLanguage{name color}
         languages(first:10, orderBy:{field:SIZE, direction:DESC}){
           edges{size node{name color}}}}
     }
   }
 }"""
+
+
+def choose_featured(pinned, candidates, limit=4):
+    """Keep manually pinned projects first, then fill slots with recently pushed work."""
+    featured, seen = [], set()
+    for project in pinned:
+        if project["name"] not in seen and len(featured) < limit:
+            featured.append(project)
+            seen.add(project["name"])
+    recent = sorted(candidates, key=lambda project: project["pushed"], reverse=True)
+    for project in recent:
+        if len(featured) == limit:
+            break
+        if project["name"] not in seen:
+            featured.append(project)
+            seen.add(project["name"])
+    return featured
 
 
 def fetch():
@@ -120,13 +139,13 @@ def fetch():
         pl = n.get("primaryLanguage") or {}
         return {"name": n["name"], "desc": (n.get("description") or "").strip(),
                 "stars": n["stargazerCount"], "created": n["createdAt"],
+                "pushed": n.get("pushedAt") or n["createdAt"],
                 "lang": pl.get("name"), "color": pl.get("color")}
 
     pinned = [repo(n) for n in u["pinnedItems"]["nodes"] if n and not n["isPrivate"]]
-    if not pinned:
-        pub = [n for n in nodes if not n["isPrivate"] and not n["isFork"] and n["name"] != USER]
-        pub.sort(key=lambda n: (-n["stargazerCount"], n["createdAt"]))
-        pinned = [repo(n) for n in pub[:4]]
+    candidates = [repo(n) for n in nodes
+                  if not n["isPrivate"] and not n["isFork"] and n["name"] != u["login"]]
+    featured = choose_featured(pinned, candidates)
 
     cc = u["contributionsCollection"]
     days = [(d["date"], d["contributionCount"], d["weekday"], wi)
@@ -144,7 +163,7 @@ def fetch():
         "contributions": cc["contributionCalendar"]["totalContributions"],
         "commits": cc["totalCommitContributions"] + cc["restrictedContributionsCount"],
         "prs": cc["totalPullRequestContributions"], "issues": cc["totalIssueContributions"],
-        "days": days, "langs": langs, "featured": pinned,
+        "days": days, "langs": langs, "featured": featured,
     }
 
 
@@ -220,6 +239,55 @@ def panel(title, eyebrow, heading, body, d):
             f'<path class="flow" d="M40 112H960" stroke="{ACCENT}" stroke-opacity=".3" stroke-dasharray="8 18" fill="none"/>'
             f'<text x="960" y="472" text-anchor="end" fill="{MUTED}" font-size="9">@{escape(d["login"])} · updated {STAMP}</text>'
             f'</g></svg>')
+
+
+def render_featured_work(d):
+    projects = d["featured"][:4]
+    rows = []
+    for offset in range(0, len(projects), 2):
+        cells = []
+        for project in projects[offset:offset + 2]:
+            url = "https://github.com/{}/{}".format(
+                quote(d["login"], safe=""), quote(project["name"], safe=""))
+            description = project["desc"] or "Open the repository to explore this project."
+            language = project["lang"] or "Repository"
+            cells.append(
+                f'<td width="50%" valign="top"><h3><a href="{escape(url, quote=True)}">'
+                f'{escape(project["name"])}</a></h3><p>{escape(description)}</p>'
+                f'<p><sub>{escape(language)} &nbsp;·&nbsp; ★ {num(project["stars"])} stars</sub></p></td>')
+        if len(cells) == 1:
+            cells.append('<td width="50%"></td>')
+        rows.append("<tr>" + "".join(cells) + "</tr>")
+
+    content = (
+        '<img src="./card/projects.svg" alt="Animated map of featured repositories" width="100%" />\n\n'
+        '<p><sub>Pinned repositories come first; open slots feature your most recently pushed public projects.</sub></p>\n\n'
+        '<table width="100%"><tbody>' + "".join(rows) + '</tbody></table>'
+        if projects else
+        '<p>No public projects are available to feature yet. '
+        f'<a href="https://github.com/{escape(d["login"], quote=True)}?tab=repositories">'
+        'Browse all repositories.</a></p>')
+    return f"{FEATURED_START}\n{content}\n{FEATURED_END}"
+
+
+def replace_featured_work(readme, d):
+    if readme.count(FEATURED_START) != 1 or readme.count(FEATURED_END) != 1:
+        raise ValueError("README must contain exactly one featured-work marker pair")
+    start = readme.index(FEATURED_START)
+    end = readme.index(FEATURED_END)
+    if end < start:
+        raise ValueError("README featured-work markers are out of order")
+    return readme[:start] + render_featured_work(d) + readme[end + len(FEATURED_END):]
+
+
+def update_featured_work(d):
+    readme_path = os.path.join(HERE, "..", "README.md")
+    with open(readme_path, encoding="utf-8") as readme_file:
+        readme = readme_file.read()
+    updated = replace_featured_work(readme, d)
+    if updated != readme:
+        with open(readme_path, "w", encoding="utf-8") as readme_file:
+            readme_file.write(updated)
 
 
 def num(v):
@@ -601,6 +669,7 @@ def build(d, photo):
     for k, v in files.items():
         with open(os.path.join(OUT, k + ".svg"), "w", encoding="utf-8") as f:
             f.write(v)
+    update_featured_work(d)
     return files
 
 
