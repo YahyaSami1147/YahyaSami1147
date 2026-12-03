@@ -403,8 +403,11 @@ def hero(d, photo):
 @keyframes scan{{0%{{transform:translateY(0);opacity:0}}8%{{opacity:.8}}30%{{transform:translateY(330px);opacity:0}}100%{{transform:translateY(330px);opacity:0}}}}
 @keyframes orbit{{to{{transform:rotate(360deg)}}}}
 @keyframes breathe{{50%{{opacity:.35}}}}
+@keyframes role-engineer{{0%,40%{{opacity:1}}50%,90%{{opacity:0}}100%{{opacity:1}}}}
+@keyframes role-fullstack{{0%,40%{{opacity:0}}50%,90%{{opacity:1}}100%{{opacity:0}}}}
 .portrait{{animation:arrive 16s ease-in-out infinite}}.name{{animation:name 16s ease-in-out infinite}}.scan{{animation:scan 16s linear infinite}}.orbit{{transform-origin:790px 250px;animation:orbit 48s linear infinite}}.pulser{{animation:breathe 5s ease-in-out infinite}}
-@media(prefers-reduced-motion:reduce){{.portrait,.name,.scan,.orbit,.pulser{{animation:none}}.scan{{display:none}}}}
+.role-engineer{{animation:role-engineer 8s ease-in-out infinite}}.role-fullstack{{opacity:0;animation:role-fullstack 8s ease-in-out infinite}}
+@media(prefers-reduced-motion:reduce){{.portrait,.name,.scan,.orbit,.pulser,.role-engineer,.role-fullstack{{animation:none}}.role-fullstack{{opacity:0}}.scan{{display:none}}}}
 </style>
 <rect width="1000" height="570" rx="24" fill="{BG}"/><rect x="1" y="1" width="998" height="568" rx="23" fill="url(#grid)" stroke="{top}" stroke-opacity=".3"/>
 <ellipse cx="790" cy="245" rx="260" ry="245" fill="url(#halo)"/>
@@ -415,9 +418,9 @@ def hero(d, photo):
 <text x="42" y="205" font-family="monospace" font-weight="900" font-size="{fs}" fill="url(#ascii)" stroke="#ecf4ff" stroke-width=".3">{escape(first)}</text>
 <text x="42" y="285" font-family="monospace" font-weight="900" font-size="{fs}" fill="url(#ascii)" stroke="#ecf4ff" stroke-width=".3">{escape(rest)}</text>
 <path d="M42 324H170" stroke="url(#edge)" stroke-width="3"/>
-<text x="42" y="358" fill="#ecf4ff" font-size="16" font-family="monospace">Software Engineer</text>
-<text x="42" y="386" fill="#ecf4ff" font-size="16" font-family="monospace">Full Stack Developer</text>
-<text x="42" y="414" fill="#8a9bb9" font-size="12" font-family="monospace">{escape(d["location"])}</text></g>
+<text class="role-engineer" x="42" y="358" fill="#ecf4ff" font-size="16" font-family="monospace">Software Engineer</text>
+<text class="role-fullstack" x="42" y="358" fill="#ecf4ff" font-size="16" font-family="monospace">Full Stack Developer</text>
+<text x="42" y="386" fill="#8a9bb9" font-size="12" font-family="monospace">{escape(d["location"])}</text></g>
 <path d="M40 451H960" stroke="#8a9bb9" stroke-opacity=".25"/>{st}
 <text x="960" y="556" text-anchor="end" fill="#8a9bb9" font-family="monospace" font-size="9">updated {STAMP}</text>
 </svg>'''
@@ -564,24 +567,38 @@ def timeline(d):
     if not n:
         return panel("Where the work went next", "PROJECT LAUNCH SEQUENCE", "Where the work went next",
                      f'<text x="40" y="450" fill="{MUTED}" font-size="12">No public repositories yet</text>', d)
-    xs = [120] if n == 1 else [120 + 760 * i / (n - 1) for i in range(n)]
+    xs = [500] if n == 1 else [120 + 760 * i / (n - 1) for i in range(n)]
+    ys = [215 if i % 2 == 0 else 315 for i in range(n)]
     gap = 760 / max(1, n - 1) if n > 1 else 760
-    b = f'<path d="M70 265H930" stroke="{MUTED}" stroke-opacity=".18" stroke-width="1"/>'
+    first_mid = (70 + xs[0]) / 2
+    wave = f'M70 265 C{first_mid:.1f} 265 {first_mid:.1f} {ys[0]} {xs[0]:.1f} {ys[0]}'
+    for i in range(1, n):
+        mid = (xs[i - 1] + xs[i]) / 2
+        wave += f' C{mid:.1f} {ys[i - 1]} {mid:.1f} {ys[i]} {xs[i]:.1f} {ys[i]}'
+    last_mid = (xs[-1] + 930) / 2
+    wave += f' C{last_mid:.1f} {ys[-1]} {last_mid:.1f} 265 930 265'
+    b = (f'<path d="{wave}" fill="none" stroke="{ACCENT}" stroke-opacity=".12" stroke-width="14" stroke-linecap="round"/>'
+         f'<path class="flow" d="{wave}" fill="none" stroke="{MUTED}" stroke-opacity=".48" stroke-width="1.5" stroke-dasharray="3 9"/>')
     for i, f in enumerate(fs):
         x = xs[i]
+        y = ys[i]
         col = vivid(f["color"])
         maxc = int(min(22, (gap * .92) / (17 * .6))) if n > 1 else 22
         desc = f["desc"] or (f["lang"] or "Repository")
+        above = y > 265
+        date_y, name_y, desc_y, details_y = (
+            (y - 112, y - 85, y - 64, y - 43) if above
+            else (y + 74, y + 101, y + 122, y + 142))
         b += (f'<g class="reveal" style="animation-delay:{i * .2:.1f}s">'
-              f'<circle class="orbit" style="transform-origin:{x:.0f}px 265px" cx="{x:.0f}" cy="265" r="30" fill="{col}" fill-opacity=".18" stroke="{col}" stroke-width="2" stroke-dasharray="18 9"/>'
-              f'<circle class="pulser" cx="{x:.0f}" cy="265" r="8" fill="{col}"/>'
-              f'{icon(f["lang"] or "", round(x - 12), 253, 24, f["color"], 6)}'
-              f'<text x="{x:.0f}" y="167" text-anchor="middle" fill="{MUTED}" font-size="10">{i + 1:02d}  /  {month(f["created"])}</text>'
-              f'<text x="{x:.0f}" y="194" text-anchor="middle" fill="{FG}" font-size="17">{escape(trunc(f["name"].upper(), maxc))}</text>'
-              f'<text x="{x:.0f}" y="216" text-anchor="middle" fill="{MUTED}" font-size="11">{escape(trunc(desc, max(8, int(maxc * 1.4))))}</text>'
-              f'<text x="{x:.0f}" y="236" text-anchor="middle" fill="{col}" font-size="10">{escape(f["lang"] or "Repository")}  ·  {f["stars"]} stars</text></g>')
+              f'<circle class="orbit" style="transform-origin:{x:.1f}px {y}px" cx="{x:.1f}" cy="{y}" r="30" fill="{col}" fill-opacity=".18" stroke="{col}" stroke-width="2" stroke-dasharray="18 9"/>'
+              f'<circle class="pulser" cx="{x:.1f}" cy="{y}" r="8" fill="{col}"/>'
+              f'{icon(f["lang"] or "", round(x - 12), y - 12, 24, f["color"], 6)}'
+              f'<text x="{x:.1f}" y="{date_y}" text-anchor="middle" fill="{MUTED}" font-size="10">{i + 1:02d}  /  {month(f["created"])}</text>'
+              f'<text x="{x:.1f}" y="{name_y}" text-anchor="middle" fill="{FG}" font-size="17">{escape(trunc(f["name"].upper(), maxc))}</text>'
+              f'<text x="{x:.1f}" y="{desc_y}" text-anchor="middle" fill="{MUTED}" font-size="11">{escape(trunc(desc, max(8, int(maxc * 1.4))))}</text>'
+              f'<text x="{x:.1f}" y="{details_y}" text-anchor="middle" fill="{col}" font-size="10">{escape(f["lang"] or "Repository")}  ·  {f["stars"]} stars</text></g>')
     b += (f'<path d="M40 420H960" stroke="{ACCENT}" stroke-opacity=".25" stroke-dasharray="2 14"/>'
-          f'<text x="40" y="450" text-anchor="start" fill="{MUTED}" font-size="12">{n} featured repositories · follow the line from first signal to latest motion</text>')
+          f'<text x="40" y="450" text-anchor="start" fill="{MUTED}" font-size="12">{n} featured repositories · follow the wave from first signal to latest motion</text>')
     return panel("Project launch sequence", "PROJECT LAUNCH SEQUENCE", "Where the work went next", b, d)
 
 

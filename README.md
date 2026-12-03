@@ -3,8 +3,7 @@
 
   <p><strong>Software Engineer · Full Stack Developer</strong></p>
   <p>
-    I build and share projects across software and the web.
-    This profile brings together my work, tools, and contribution activity.
+    I design and build useful software, from polished interfaces to the systems behind them.
   </p>
 
   <p>
@@ -14,51 +13,57 @@
   </p>
 
   <p>
-    <a href="#profile-stats">Stats</a>
+    <a href="#profile-stats">01 / Stats</a>
     &nbsp;·&nbsp;
-    <a href="#toolkit">Toolkit</a>
+    <a href="#toolkit">02 / Toolkit</a>
     &nbsp;·&nbsp;
-    <a href="#contribution-rhythm">Activity</a>
+    <a href="#current-focus">03 / Focus</a>
     &nbsp;·&nbsp;
-    <a href="#featured-work">Projects</a>
+    <a href="#contribution-rhythm">04 / Activity</a>
     &nbsp;·&nbsp;
-    <a href="#connect">Connect</a>
+    <a href="#featured-work">05 / Projects</a>
+    &nbsp;·&nbsp;
+    <a href="#project-timeline">06 / Timeline</a>
+    &nbsp;·&nbsp;
+    <a href="#connect">07 / Connect</a>
   </p>
 </div>
 
 ---
 
-## Profile stats
+<h2 align="center">01 / PROFILE STATS</h2>
 
 <a id="profile-stats"></a>
 <img src="./card/stats.svg" alt="GitHub profile statistics" width="100%" />
 
-## Toolkit
+<h2 align="center">02 / TOOLKIT</h2>
 
 <a id="toolkit"></a>
 <img src="./card/stack.svg" alt="Programming languages used across my repositories" width="100%" />
 
-## Current focus
+<h2 align="center">03 / CURRENT FOCUS</h2>
 
+<a id="current-focus"></a>
 <img src="./card/highlights.svg" alt="Current programming language focus" width="100%" />
 
-## Contribution rhythm
+<h2 align="center">04 / CONTRIBUTION RHYTHM</h2>
 
 <a id="contribution-rhythm"></a>
 <img src="./card/heatmap.svg" alt="Contribution activity over the past year" width="100%" />
 
-## Featured work
+<h2 align="center">05 / FEATURED WORK</h2>
 
 <a id="featured-work"></a>
 <!-- AUTO_FEATURED_WORK:START -->
 <img src="./card/projects.svg" alt="Featured public repositories" width="100%" />
 <!-- AUTO_FEATURED_WORK:END -->
 
-## Project timeline
+<h2 align="center">06 / PROJECT TIMELINE</h2>
 
+<a id="project-timeline"></a>
 <img src="./card/projects-timeline.svg" alt="Project creation timeline" width="100%" />
 
-## Connect
+<h2 align="center">07 / CONNECT</h2>
 
 <a id="connect"></a>
 <img src="./card/social.svg" alt="Social profiles and ways to connect" width="100%" />
