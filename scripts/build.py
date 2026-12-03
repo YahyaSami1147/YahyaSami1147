@@ -8,15 +8,17 @@ Env:
   GITHUB_TOKEN   classic token with `repo` + `read:user` -> counts PRIVATE repos too
   OUT_DIR        output folder (default: card)
   AVATAR_FILE    optional local image for the portrait
-Portrait source: AVATAR_FILE, else assets/photo.(png|jpg|jpeg|webp), else your GitHub avatar.
+Portrait: assets/photo.(png|jpg|jpeg|webp) if you add one, else the built-in portrait.
 Only counts and language shares of private repos are used. Private repo names never appear.
 """
+import base64
 import glob
 import io
 import math
 import os
 import re
 import sys
+import zlib
 from datetime import datetime, timezone
 from html import escape
 
@@ -225,15 +227,119 @@ def num(v):
 
 
 # ----------------------------------------------------------------- hero ----
-def load_photo(url):
+# Ready-made colour ASCII portrait (50x59 cells). Used unless assets/photo.png|jpg exists.
+PORTRAIT = """
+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
+"""
+
+
+def embedded_portrait():
+    raw = zlib.decompress(base64.b64decode("".join(PORTRAIT.split())))
+    out = []
+    for k in range(0, len(raw), 6):
+        c, r, plus, R, G, B = raw[k:k + 6]
+        out.append(f'<text x="{c * 5:.1f}" y="{r * 5:.1f}" fill="#{R:02x}{G:02x}{B:02x}" '
+                   f'opacity="1" font-size="5.8">{"+" if plus else "#"}</text>')
+    return "".join(out)
+
+
+def load_photo(url=None):
+    """Your own photo (assets/photo.*) if present, else None -> embedded portrait."""
     path = os.environ.get("AVATAR_FILE")
     if not path:
         found = sorted(glob.glob(os.path.join(HERE, "..", "assets", "photo.*")))
         path = found[0] if found else None
-    if path:
-        return Image.open(path).convert("RGB")
-    raw = requests.get(url + ("&" if "?" in url else "?") + "s=460", timeout=30).content
-    return Image.open(io.BytesIO(raw)).convert("RGB")
+    return Image.open(path).convert("RGB") if path else None
 
 
 def ascii_portrait(img, size=290, step=5):
@@ -296,7 +402,7 @@ def hero(d, photo):
 <ellipse cx="790" cy="245" rx="260" ry="245" fill="url(#halo)"/>
 <g font-family="monospace" fill="#8a9bb9"><text x="40" y="44" font-size="11" letter-spacing="3">PROFILE / LIVING IDENTITY</text><text x="960" y="44" text-anchor="end" font-size="11">@{escape(d["login"])}</text></g>
 <g class="orbit" fill="none" stroke="url(#edge)" stroke-opacity=".5"><circle cx="790" cy="250" r="181" stroke-dasharray="90 28 2 28"/><circle cx="790" cy="250" r="190" stroke-opacity=".15"/></g>
-<g transform="translate(630 98)"><g class="portrait" font-family="monospace">{ascii_portrait(photo)}</g><path class="scan" d="M0 0H320" stroke="{top}" stroke-width="2"/></g>
+<g transform="translate(630 98)"><g class="portrait" font-family="monospace">{ascii_portrait(photo) if photo is not None else embedded_portrait()}</g><path class="scan" d="M0 0H320" stroke="{top}" stroke-width="2"/></g>
 <g class="name"><text x="42" y="122" fill="{top}" font-family="monospace" font-size="11" letter-spacing="4">HELLO, WORLD. I'M</text>
 <text x="42" y="205" font-family="monospace" font-weight="900" font-size="{fs}" fill="url(#ascii)" stroke="#ecf4ff" stroke-width=".3">{escape(first)}</text>
 <text x="42" y="285" font-family="monospace" font-weight="900" font-size="{fs}" fill="url(#ascii)" stroke="#ecf4ff" stroke-width=".3">{escape(rest)}</text>
