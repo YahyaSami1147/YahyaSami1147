@@ -1,7 +1,1 @@
-<div align="center">
-
-<a href="https://github.com/yahyasami1147">
-  <img src="./card.svg" alt="Yahya Sami" width="100%" />
-</a>
-
-</div>
+<div align="center"> <img src="./card/hero.svg" alt="Yahya Sami" width="100%" /> <img src="./card/stats.svg" alt="Profile stats" width="100%" /> <img src="./card/stack.svg" alt="Tech stack" width="100%" /> <img src="./card/heatmap.svg" alt="Contribution heatmap" width="100%" /> <img src="./card/highlights.svg" alt="Current focus" width="100%" /> <img src="./card/projects.svg" alt="Projects" width="100%" /> <img src="./card/projects-timeline.svg" alt="Project timeline" width="100%" /> <img src="./card/social.svg" alt="Links" width="100%" /> </div>
