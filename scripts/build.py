@@ -387,7 +387,6 @@ def hero(d, photo):
     top = vivid(d["langs"][0][1] if d["langs"] else None, "#3178c6")
     first, _, rest = d["name"].partition(" ")
     fs = min(68, int(520 / (.6 * max(len(first), len(rest), 1))))
-    langs = " / ".join(l[0] for l in d["langs"][:3]) or "GitHub"
     stats = [("REPOSITORIES", d["repos_public"] + d["repos_private"]), ("STARS", d["stars"]),
              ("CONTRIBUTIONS", d["contributions"]), ("FOLLOWERS", d["followers"])]
     st = "".join(
@@ -416,8 +415,9 @@ def hero(d, photo):
 <text x="42" y="205" font-family="monospace" font-weight="900" font-size="{fs}" fill="url(#ascii)" stroke="#ecf4ff" stroke-width=".3">{escape(first)}</text>
 <text x="42" y="285" font-family="monospace" font-weight="900" font-size="{fs}" fill="url(#ascii)" stroke="#ecf4ff" stroke-width=".3">{escape(rest)}</text>
 <path d="M42 324H170" stroke="url(#edge)" stroke-width="3"/>
-<text x="42" y="358" fill="#ecf4ff" font-size="16" font-family="monospace">{escape(langs)}</text>
-<text x="42" y="386" fill="#8a9bb9" font-size="12" font-family="monospace">{escape(d["location"])}</text></g>
+<text x="42" y="358" fill="#ecf4ff" font-size="16" font-family="monospace">Software Engineer</text>
+<text x="42" y="386" fill="#ecf4ff" font-size="16" font-family="monospace">Full Stack Developer</text>
+<text x="42" y="414" fill="#8a9bb9" font-size="12" font-family="monospace">{escape(d["location"])}</text></g>
 <path d="M40 451H960" stroke="#8a9bb9" stroke-opacity=".25"/>{st}
 <text x="960" y="556" text-anchor="end" fill="#8a9bb9" font-family="monospace" font-size="9">updated {STAMP}</text>
 </svg>'''

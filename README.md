@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./card/hero.svg" alt="Yahya Sami — profile introduction" width="100%" />
 
-  <p><strong>Full Stack Developer</strong></p>
+  <p><strong>Software Engineer · Full Stack Developer</strong></p>
   <p>
     I build and share projects across software and the web.
     This profile brings together my work, tools, and contribution activity.
@@ -38,6 +38,10 @@
 <a id="toolkit"></a>
 <img src="./card/stack.svg" alt="Programming languages used across my repositories" width="100%" />
 
+## Current focus
+
+<img src="./card/highlights.svg" alt="Current programming language focus" width="100%" />
+
 ## Contribution rhythm
 
 <a id="contribution-rhythm"></a>
@@ -49,6 +53,10 @@
 <!-- AUTO_FEATURED_WORK:START -->
 <img src="./card/projects.svg" alt="Featured public repositories" width="100%" />
 <!-- AUTO_FEATURED_WORK:END -->
+
+## Project timeline
+
+<img src="./card/projects-timeline.svg" alt="Project creation timeline" width="100%" />
 
 ## Connect
 

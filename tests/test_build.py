@@ -1,7 +1,7 @@
 import unittest
 from xml.etree import ElementTree
 
-from scripts.build import choose_featured, constellation, wrap_text
+from scripts.build import choose_featured, constellation, hero, wrap_text
 
 
 def project(name, pushed, **overrides):
@@ -21,6 +21,26 @@ def project(name, pushed, **overrides):
 
 
 class FeaturedProjectTests(unittest.TestCase):
+    def test_hero_intro_uses_roles_instead_of_repository_languages(self):
+        svg = hero({
+            "name": "Yahya Sami",
+            "login": "YahyaSami1147",
+            "location": "Pakistan",
+            "langs": [("TypeScript", "#3178c6", 100), ("ShaderLab", "#65758b", 50), ("HTML", "#e34c26", 25)],
+            "repos_public": 25,
+            "repos_private": 0,
+            "stars": 5,
+            "contributions": 227,
+            "followers": 7,
+        }, None)
+        ElementTree.fromstring(svg)
+
+        self.assertIn("Software Engineer", svg)
+        self.assertIn("Full Stack Developer", svg)
+        self.assertNotIn("TypeScript", svg)
+        self.assertNotIn("ShaderLab", svg)
+        self.assertNotIn(">HTML<", svg)
+
     def test_only_first_four_unique_pinned_projects_are_selected(self):
         pinned = [
             project("pinned-one", "2024-01-01T00:00:00Z"),
