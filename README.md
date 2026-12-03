@@ -46,9 +46,7 @@
 ## Featured work
 
 <a id="featured-work"></a>
-<!-- AUTO_FEATURED_WORK:START -->
-<img src="./card/projects.svg" alt="Featured public repositories" width="100%" />
-<!-- AUTO_FEATURED_WORK:END -->
+<img src="./card/projects.svg" alt="Automatically selected GitHub projects, shown as a visual showcase" width="100%" />
 
 ## Connect
 

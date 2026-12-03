@@ -1,6 +1,6 @@
-"""Build animated GitHub cards and refresh featured projects from live data.
+"""Build animated profile cards from live GitHub data.
 
-Writes SVG cards to card/ and updates the marked featured-work section in README.md.
+Writes SVG cards to card/, including the featured-project showcase.
 
 Env:
   GH_USER        GitHub username (default: yahyasami1147)
@@ -20,7 +20,6 @@ import sys
 import zlib
 from datetime import datetime, timezone
 from html import escape
-from urllib.parse import quote
 
 import requests
 from PIL import Image, ImageFilter, ImageOps
@@ -29,8 +28,6 @@ USER = os.environ.get("GH_USER", "yahyasami1147")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 OUT = os.environ.get("OUT_DIR", "card")
 HERE = os.path.dirname(os.path.abspath(__file__))
-FEATURED_START = "<!-- AUTO_FEATURED_WORK:START -->"
-FEATURED_END = "<!-- AUTO_FEATURED_WORK:END -->"
 # Brand glyphs come from the simple-icons npm package (installed by the workflow).
 # Anything without a glyph falls back to a 2-letter badge.
 SI_DIR = os.path.join(HERE, "..", "node_modules", "simple-icons", "icons")
@@ -65,7 +62,7 @@ query($login:String!, $after:String){
     followers{totalCount}
     following{totalCount}
     pinnedItems(first:6, types:REPOSITORY){nodes{... on Repository{
-      name description stargazerCount createdAt pushedAt isPrivate isFork
+      name description stargazerCount forkCount createdAt pushedAt isPrivate isFork
       primaryLanguage{name color}}}}
     pubRepos: repositories(ownerAffiliations:OWNER, privacy:PUBLIC){totalCount}
     privRepos: repositories(ownerAffiliations:OWNER, privacy:PRIVATE){totalCount}
@@ -87,19 +84,12 @@ query($login:String!, $after:String){
 }"""
 
 
-def choose_featured(pinned, candidates, limit=4):
-    """Keep manually pinned projects first, then fill slots with recently pushed work."""
+def choose_featured(pinned, limit=4):
+    """Show only the first unique public pinned projects."""
     featured, seen = [], set()
     for project in pinned:
         if project["name"] not in seen and len(featured) < limit:
-            featured.append(project)
-            seen.add(project["name"])
-    recent = sorted(candidates, key=lambda project: project["pushed"], reverse=True)
-    for project in recent:
-        if len(featured) == limit:
-            break
-        if project["name"] not in seen:
-            featured.append(project)
+            featured.append(dict(project, pinned=True))
             seen.add(project["name"])
     return featured
 
@@ -138,14 +128,12 @@ def fetch():
     def repo(n):
         pl = n.get("primaryLanguage") or {}
         return {"name": n["name"], "desc": (n.get("description") or "").strip(),
-                "stars": n["stargazerCount"], "created": n["createdAt"],
+                "stars": n["stargazerCount"], "forks": n["forkCount"], "created": n["createdAt"],
                 "pushed": n.get("pushedAt") or n["createdAt"],
                 "lang": pl.get("name"), "color": pl.get("color")}
 
-    pinned = [repo(n) for n in u["pinnedItems"]["nodes"] if n and not n["isPrivate"]]
-    candidates = [repo(n) for n in nodes
-                  if not n["isPrivate"] and not n["isFork"] and n["name"] != u["login"]]
-    featured = choose_featured(pinned, candidates)
+    pinned = [dict(repo(n), pinned=True) for n in u["pinnedItems"]["nodes"] if n and not n["isPrivate"]]
+    featured = choose_featured(pinned)
 
     cc = u["contributionsCollection"]
     days = [(d["date"], d["contributionCount"], d["weekday"], wi)
@@ -189,7 +177,9 @@ def vivid(color, fallback="#779dff"):
 
 
 def trunc(s, n):
-    return s if len(s) <= n else s[:max(1, n)]
+    if len(s) <= n:
+        return s
+    return s[:max(1, n - 3)].rstrip() + "..."
 
 
 def icon(name, x, y, size, color, radius=7):
@@ -239,55 +229,6 @@ def panel(title, eyebrow, heading, body, d):
             f'<path class="flow" d="M40 112H960" stroke="{ACCENT}" stroke-opacity=".3" stroke-dasharray="8 18" fill="none"/>'
             f'<text x="960" y="472" text-anchor="end" fill="{MUTED}" font-size="9">@{escape(d["login"])} · updated {STAMP}</text>'
             f'</g></svg>')
-
-
-def render_featured_work(d):
-    projects = d["featured"][:4]
-    rows = []
-    for offset in range(0, len(projects), 2):
-        cells = []
-        for project in projects[offset:offset + 2]:
-            url = "https://github.com/{}/{}".format(
-                quote(d["login"], safe=""), quote(project["name"], safe=""))
-            description = project["desc"] or "Open the repository to explore this project."
-            language = project["lang"] or "Repository"
-            cells.append(
-                f'<td width="50%" valign="top"><h3><a href="{escape(url, quote=True)}">'
-                f'{escape(project["name"])}</a></h3><p>{escape(description)}</p>'
-                f'<p><sub>{escape(language)} &nbsp;·&nbsp; ★ {num(project["stars"])} stars</sub></p></td>')
-        if len(cells) == 1:
-            cells.append('<td width="50%"></td>')
-        rows.append("<tr>" + "".join(cells) + "</tr>")
-
-    content = (
-        '<img src="./card/projects.svg" alt="Animated map of featured repositories" width="100%" />\n\n'
-        '<p><sub>Pinned repositories come first; open slots feature your most recently pushed public projects.</sub></p>\n\n'
-        '<table width="100%"><tbody>' + "".join(rows) + '</tbody></table>'
-        if projects else
-        '<p>No public projects are available to feature yet. '
-        f'<a href="https://github.com/{escape(d["login"], quote=True)}?tab=repositories">'
-        'Browse all repositories.</a></p>')
-    return f"{FEATURED_START}\n{content}\n{FEATURED_END}"
-
-
-def replace_featured_work(readme, d):
-    if readme.count(FEATURED_START) != 1 or readme.count(FEATURED_END) != 1:
-        raise ValueError("README must contain exactly one featured-work marker pair")
-    start = readme.index(FEATURED_START)
-    end = readme.index(FEATURED_END)
-    if end < start:
-        raise ValueError("README featured-work markers are out of order")
-    return readme[:start] + render_featured_work(d) + readme[end + len(FEATURED_END):]
-
-
-def update_featured_work(d):
-    readme_path = os.path.join(HERE, "..", "README.md")
-    with open(readme_path, encoding="utf-8") as readme_file:
-        readme = readme_file.read()
-    updated = replace_featured_work(readme, d)
-    if updated != readme:
-        with open(readme_path, "w", encoding="utf-8") as readme_file:
-            readme_file.write(updated)
 
 
 def num(v):
@@ -558,40 +499,63 @@ def month(iso):
     return datetime.fromisoformat(iso.replace("Z", "+00:00")).strftime("%b %Y")
 
 
-def sub(f):
-    return f'{f["lang"] or "Repository"}  ·  {f["stars"]} stars'
+def wrap_text(text, width, max_lines=2):
+    words = text.split()
+    lines, line, index = [], "", 0
+    while index < len(words) and len(lines) < max_lines:
+        word = trunc(words[index], width)
+        candidate = f"{line} {word}".strip()
+        if len(candidate) <= width:
+            line = candidate
+            index += 1
+        else:
+            lines.append(line)
+            line = ""
+    if line and len(lines) < max_lines:
+        lines.append(line)
+    if index < len(words) and lines:
+        last = lines[-1][:max(1, width - 3)].rstrip()
+        lines[-1] = last + "..."
+    return lines
+
+
+def project_card(project, index, x, y, width, height):
+    color = vivid(project["color"])
+    language = escape(project["lang"] or "Repository")
+    stars = num(project["stars"])
+    forks = num(project.get("forks", 0))
+    pushed = month(project.get("pushed") or project["created"])
+    name = escape(project["name"])
+    description = project["desc"] or "No description added on GitHub yet."
+    out = (
+        f'<g class="reveal" style="animation-delay:{index * .12:.2f}s">'
+        f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="18" '
+        f'fill="#0d1426" stroke="{color}" stroke-opacity=".38"/>'
+        f'<path d="M{x + 18} {y + 3}H{x + width - 18}" stroke="{color}" stroke-opacity=".58" stroke-width="2"/>'
+        f'{icon(project["lang"] or "", x + 16, y + 14, 28, color, 7)}'
+        f'<text x="{x + 58}" y="{y + 26}" fill="{color}" font-size="9" letter-spacing="2">PINNED PROJECT / {index + 1:02d}</text>'
+        f'<text x="{x + 58}" y="{y + 49}" fill="{FG}" font-size="15">{escape(trunc(project["name"], 40))}</text>')
+    lines = wrap_text(description, 55, 2)
+    for line_index, line in enumerate(lines):
+        out += f'<text x="{x + 18}" y="{y + 82 + line_index * 15}" fill="{MUTED}" font-size="10">{escape(line)}</text>'
+    out += (
+        f'<text x="{x + 18}" y="{y + height - 12}" fill="{color}" font-size="10">{language}</text>'
+        f'<text x="{x + width - 16}" y="{y + height - 12}" text-anchor="end" fill="{FG}" font-size="9">★ {stars}  ·  {forks} forks  ·  {escape(pushed.upper())}</text>')
+    return out + "</g>"
 
 
 def constellation(d):
-    fs = d["featured"][:5]
-    n = len(fs)
-    if not n:
-        return panel("A universe of work", "PROJECT CONSTELLATION", "A universe of work",
-                     f'<text x="500" y="250" text-anchor="middle" fill="{MUTED}" font-size="13">No public repositories yet</text>', d)
-    fs = sorted(fs, key=lambda f: -f["stars"])
-    xs = [500] if n == 1 else [150 + 700 * i / (n - 1) for i in range(n)]
-    gap = 700 / max(1, n - 1) if n > 1 else 400
-    b = ""
-    pts = []
-    for i, f in enumerate(fs):
-        cx = xs[i]
-        cy = 240 if n == 1 else 240 + (-35 if i % 2 == 0 else 35)
-        pts.append((cx, cy))
-    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
-        b += f'<path class="flow" d="M{x1:.0f} {y1}L{x2:.0f} {y2}" stroke="{ACCENT}" stroke-opacity=".25" stroke-dasharray="8 12"/>'
-    for i, f in enumerate(fs):
-        cx, cy = pts[i]
-        col = vivid(f["color"])
-        r = 60 if n == 1 else 34 + min(20, f["stars"] * 2)
-        ts = 18 if n == 1 else 13
-        maxc = int(min(26, (gap * .95) / (ts * .6))) if n > 1 else 26
-        b += (f'<g class="reveal" style="animation-delay:{i * .15:.2f}s">'
-              f'<circle class="orbit" style="transform-origin:{cx:.0f}px {cy}px" stroke-dasharray="22 12" cx="{cx:.0f}" cy="{cy}" r="{r + 12}" fill="none" stroke="{col}" stroke-opacity=".3"/>'
-              f'<circle class="pulse" style="animation-delay:{i * .5}s" cx="{cx:.0f}" cy="{cy}" r="{r}" fill="{col}" fill-opacity=".18" stroke="{col}"/>'
-              f'{icon(f["lang"] or "", round(cx - 13), cy - 13, 26, f["color"], 6.5)}'
-              f'<text x="{cx:.0f}" y="{cy + r + 36}" text-anchor="middle" fill="{FG}" font-size="{ts}">{escape(trunc(f["name"].upper(), maxc))}</text>'
-              f'<text x="{cx:.0f}" y="{cy + r + 57}" text-anchor="middle" fill="{MUTED}" font-size="11">{escape(f["lang"] or "Repository")} · {f["stars"]} stars</text></g>')
-    return panel("A universe of work", "PROJECT CONSTELLATION", "A universe of work", b, d)
+    projects = d["featured"][:4]
+    cards = "".join(
+        project_card(project, i, 40 + 472 * (i % 2), 137 + 158 * (i // 2), 448, 148)
+        for i, project in enumerate(projects))
+    if not projects:
+        cards = (
+            f'<circle class="orbit" style="transform-origin:500px 280px" cx="500" cy="280" r="74" '
+            f'fill="none" stroke="{ACCENT}" stroke-opacity=".25" stroke-dasharray="24 12"/>'
+            f'<text x="500" y="271" text-anchor="middle" fill="{FG}" font-size="17">No public projects yet</text>'
+            f'<text x="500" y="298" text-anchor="middle" fill="{MUTED}" font-size="11">Your featured work will appear here automatically.</text>')
+    return panel("Featured projects", "PROJECT SHOWCASE", "Built, shipped, and in motion", cards, d)
 
 
 def timeline(d):
@@ -669,7 +633,6 @@ def build(d, photo):
     for k, v in files.items():
         with open(os.path.join(OUT, k + ".svg"), "w", encoding="utf-8") as f:
             f.write(v)
-    update_featured_work(d)
     return files
 
 
